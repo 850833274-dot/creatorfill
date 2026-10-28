@@ -110,7 +110,7 @@ class BuyinAdapter:
                                             'row_key': row.get_attribute('data-row-key'),
                                             'period': '近30天（页面声明更新延迟一天）',
                                             'search_id': record.get('douyin_id', '') if lookup and count == 1 else '',
-                                            'match': '完整抖音号检索唯一结果，还须昵称完全一致' if lookup and count == 1 else '昵称完整结果核对',
+                                            'match': '完整抖音号检索唯一结果，允许原表昵称不同' if lookup and count == 1 else '昵称完整结果核对',
                                             'identifier_note': '查询输入仅用作匹配证据，未作为新采集UID回填',
                                             'precision': '按页面显示精度换算，不推算后台隐藏精确数值',
                                             'business_mapping': '粉丝指数→粉丝数、结算总额→月销售额，用户2026-10-28确认'}))

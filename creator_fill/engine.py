@@ -100,6 +100,8 @@ class Engine:
                     try:
                         candidates = self.adapter.search(record)
                         status, candidate = match(record, candidates)
+                        if candidate and record.get('douyin_id') and candidate.name.strip() != str(record['name']).strip():
+                            self.emit(f'抖音号唯一匹配：原昵称“{record["name"]}”→页面昵称“{candidate.name}”，按账号继续采集')
                         if candidate and hasattr(self.adapter, 'enrich'):
                             if not self.checkpoint():
                                 raise InterruptedError('安全停止')

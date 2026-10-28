@@ -97,13 +97,15 @@ class CoreTests(unittest.TestCase):
         a = Candidate('张三', creator_id='a', douyin_id='x')
         self.assertIsNone(match({'creator_id': 'a', 'douyin_id': 'y'}, [a])[1])
 
-    def test_query_is_not_scraped_id_and_rename_requires_review(self):
+    def test_query_is_not_scraped_id_and_unique_account_allows_rename(self):
         item = Candidate('张三', fields={'region': '河南'}, evidence={'search_id': '00123'})
         self.assertIs(match({'name': '张三', 'douyin_id': '00123'}, [item])[1], item)
         self.assertEqual(item.douyin_id, '')
-        self.assertIsNone(match({'name': '张三旧昵称', 'douyin_id': '00123'}, [item])[1])
-        self.assertIsNone(match({'name': '张三', 'douyin_id': '00123', 'auxiliary': {'region': '北京'}}, [item])[1])
+        self.assertIs(match({'name': '张三旧昵称', 'douyin_id': '00123'}, [item])[1], item)
+        self.assertIs(match({'name': '张三', 'douyin_id': '00123', 'auxiliary': {'region': '北京'}}, [item])[1], item)
         self.assertIsNone(match({'name': '张三', 'douyin_id': '00123'}, [item, item])[1])
+        item.douyin_id = 'other'
+        self.assertIsNone(match({'name': '张三', 'douyin_id': '00123'}, [item])[1])
 
     def test_units(self):
         self.assertEqual(followers('11.27 万'), 112700)
@@ -245,21 +247,26 @@ class CoreTests(unittest.TestCase):
         self.assertEqual(self.store.status(engine.key, 3), '待人工确认')
         self.assertEqual(self.store.changes(engine.key), [])
 
-    def test_renamed_lookup_explains_why_detail_was_not_opened(self):
+    def test_renamed_unique_lookup_opens_detail_and_audits_both_names(self):
         class Adapter:
             verified = True
             fields = {'region': '地域'}
             def search(self, record):
-                return [Candidate('新昵称', evidence={'search_id': record['douyin_id']})]
+                return [Candidate('新昵称', fields={'region': '河南'}, source='https://example.com/profile',
+                                  evidence={'search_id': record['douyin_id']})]
             def enrich(self, *args):
-                raise AssertionError('昵称不一致不得进入详情')
-        engine = self.engine(Adapter())
+                self.opened = True
+                return args[0]
+        adapter = Adapter()
+        self.config['only_rows'] = [3]
+        engine = self.engine(adapter)
         engine.run()
-        self.assertEqual(self.store.status(engine.key, 3), '待人工确认')
-        detail = self.store.db.execute('SELECT detail FROM records WHERE job=? AND row=3', (engine.key,)).fetchone()[0]
-        self.assertIn('新昵称', detail)
-        self.assertIn('未打开详情', detail)
-        self.assertEqual(self.store.changes(engine.key), [])
+        self.assertEqual(self.store.status(engine.key, 3), '完成')
+        self.assertTrue(adapter.opened)
+        metadata = self.store.db.execute('SELECT metadata FROM fields WHERE job=? AND row=3', (engine.key,)).fetchone()[0]
+        self.assertIn('新昵称', metadata)
+        self.assertIn('张三', metadata)
+        self.assertIn('00123', metadata)
 
 
 if __name__ == '__main__':
