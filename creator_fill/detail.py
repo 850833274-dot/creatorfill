@@ -39,6 +39,17 @@ class DetailCollector:
         if not self.checkpoint():
             raise InterruptedError('已安全停止')
 
+    def control(self, page, kind, name):
+        # Live Auxo inputs have width/height 0 and pointer-events:none. The
+        # visible label is the interactive control; read checked from its input.
+        pattern = name if hasattr(name, 'search') else re.compile(r'^\s*' + re.escape(name) + r'\s*$')
+        labels = page.locator('label').filter(has_text=pattern).filter(
+            has=page.locator('input[type="' + kind + '"]'))
+        visible = [label for label in labels.all() if label.is_visible()]
+        if len(visible) != 1:
+            raise StructureChanged('详情筛选控件不唯一或不可见：' + str(name))
+        return visible[0].locator('input[type="' + kind + '"]'), visible[0]
+
     def content_state(self, page):
         if any(item.is_visible() for item in page.get_by_role('img', name='loading', exact=True).all()):
             return None
@@ -68,8 +79,8 @@ class DetailCollector:
         self.check()
 
     def period(self, page):
-        radio = page.get_by_role('radio', name='近30天', exact=True)
-        if radio.count() != 1 or not radio.is_checked():
+        radio, _ = self.control(page, 'radio', '近30天')
+        if not radio.is_checked():
             raise StructureChanged('详情统计窗口不是近30天，已停止采集')
         text = page.locator('body').inner_text()
         found = re.search(r'数据统计时间[：:]\s*(\d{4}/\d{2}/\d{2})\s*至\s*(\d{4}/\d{2}/\d{2})', text)
@@ -85,10 +96,9 @@ class DetailCollector:
         self.adapter.emit('详情：切换' + name + '，设置近30天')
         if tab.get_attribute('aria-selected') != 'true':
             self.action(page, lambda: tab.click(timeout=15000), '等待' + name + '页面数据')
-        radio = page.get_by_role('radio', name='近30天', exact=True)
-        radio.wait_for(state='visible', timeout=15000)
+        radio, label = self.control(page, 'radio', '近30天')
         if not radio.is_checked():
-            self.action(page, lambda: radio.check(timeout=15000), '等待近30天指标刷新')
+            self.action(page, lambda: label.click(timeout=15000), '等待近30天指标刷新')
         else:
             self.settle(page, '等待' + name + '近30天数据')
         if tab.get_attribute('aria-selected') != 'true':
@@ -106,18 +116,16 @@ class DetailCollector:
 
     def scene(self, page, mode, commerce):
         self.check()
-        mode_control = page.get_by_role('radio', name=mode, exact=True)
+        mode_control, mode_label = self.control(page, 'radio', mode)
         self.adapter.emit('详情：' + mode + '，' + ('只看带货' if commerce else '包含全部') + '，等待指标更新')
         # Each control can trigger a separate request. Finish the scene change
         # before changing commerce, otherwise the first response can masquerade
         # as the final filter's data.
         if not mode_control.is_checked():
-            self.action(page, lambda: mode_control.check(timeout=15000), '等待' + mode + '场景数据')
-        box = page.get_by_role('checkbox', name=re.compile(r'^只看带货' + mode + r'\s*$'))
-        if box.count() != 1:
-            raise StructureChanged('场景分析筛选框结构变化')
+            self.action(page, lambda: mode_label.click(timeout=15000), '等待' + mode + '场景数据')
+        box, box_label = self.control(page, 'checkbox', re.compile(r'^只看带货' + mode + r'\s*$'))
         if box.is_checked() != commerce:
-            self.action(page, lambda: box.set_checked(commerce, timeout=15000), '等待只看带货筛选数据')
+            self.action(page, lambda: box_label.click(timeout=15000), '等待只看带货筛选数据')
         else:
             self.settle(page, '等待' + mode + '指标')
         if not mode_control.is_checked() or box.is_checked() != commerce:
@@ -231,7 +239,10 @@ class DetailCollector:
             self.adapter.blocked_square = square
             raise
         except PlaywrightTimeout as error:
-            operation = str(error).split('Call log:')[0].strip()
+            keep_open = True
+            self.adapter.blocked_detail = detail
+            self.adapter.blocked_square = square
+            operation = str(error).strip()[:900]
             raise TimeoutError('达人详情操作超时：' + operation) from error
         finally:
             # Keep a blocked page visible for the user to handle login/verification.

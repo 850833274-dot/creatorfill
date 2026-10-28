@@ -16,6 +16,7 @@ sys.path.insert(0, str(ROOT))
 def main():
     import openpyxl
     from creator_fill.browser import BrowserSession
+    from creator_fill.browser import HumanRequired
     from creator_fill.excel import ExcelFile
     from creator_fill.adapter import BuyinAdapter
     from creator_fill.engine import Engine
@@ -40,33 +41,52 @@ def main():
         row = rows[number - 1]
         book.active.append([row[8], str(row[9])])
     book.save(test_file)
-    store = Store(output / '验收.sqlite')
     session = BrowserSession(channel='chrome')
+    store = None
+    config = {'sheet': '验收', 'header': 1, 'start': 2, 'name_column': 1,
+              'douyin_id': 2, 'creator_id': None, 'interval': 8, 'retries': 2,
+              'mapping': {'3': 'play_median_30d', '4': 'item_price',
+                          '5': 'lives_30d', '6': 'commerce_videos_30d'}}
+    attempt = 0
     try:
         session.open()
-        print('请在新开的独立Chrome窗口手动登录、选择店铺并进入达人广场。完成后输入 run。', flush=True)
-        if input().strip() != 'run':
-            return 1
-        config = {'sheet': '验收', 'header': 1, 'start': 2, 'name_column': 1,
-                  'douyin_id': 2, 'creator_id': None, 'interval': 8, 'retries': 2,
-                  'mapping': {'3': 'play_median_30d', '4': 'item_price',
-                              '5': 'lives_30d', '6': 'commerce_videos_30d'}}
-        engine = Engine(ExcelFile(test_file), config, store, BuyinAdapter(session.context),
-                        lambda message: print(message, flush=True))
-        # Manual interruptions should end this bounded acceptance rather than wait forever.
-        engine.pause = engine.stop
-        engine.run()
-        exported = export_collected(engine.excel, store, engine.key)
-        summary = {'stats': store.stats(engine.key), 'source_rows': args.rows,
-                   'output': str(exported[0]) if exported else None,
-                   'cells': exported[1] if exported else 0,
-                   'source_unchanged': ExcelFile(args.source).sha == original.sha}
-        (output / '验收结果.json').write_text(json.dumps(summary, ensure_ascii=False, indent=2), encoding='utf-8')
-        print(json.dumps(summary, ensure_ascii=False), flush=True)
-        return 0 if summary['cells'] and summary['source_unchanged'] else 1
+        while True:
+            print('窗口保留供连续验收：登录选店后输入 run；输入 quit 关闭（不保存登录会话）。', flush=True)
+            if input().strip() != 'run':
+                return 0
+            # Development-only reload keeps this same authorized in-memory
+            # browser session while exercising the latest production modules.
+            import importlib
+            from creator_fill import matching, readiness, detail, adapter as adapter_module, engine as engine_module
+            for module in (matching, readiness, detail, adapter_module, engine_module):
+                importlib.reload(module)
+            adapter = adapter_module.BuyinAdapter(session.context, lambda message: print(message, flush=True))
+            try:
+                adapter.page()
+            except HumanRequired as error:
+                print(str(error) + '；窗口保留，处理完成后再次输入 run。', flush=True)
+                continue
+            attempt += 1
+            store = Store(output / f'验收-{attempt}.sqlite')
+            try:
+                engine = engine_module.Engine(ExcelFile(test_file), config, store, adapter,
+                                lambda message: print(message, flush=True))
+                engine.pause = engine.stop
+                engine.run()
+                exported = export_collected(engine.excel, store, engine.key)
+                summary = {'stats': store.stats(engine.key), 'source_rows': args.rows,
+                           'output': str(exported[0]) if exported else None,
+                           'cells': exported[1] if exported else 0,
+                           'source_unchanged': ExcelFile(args.source).sha == original.sha}
+                (output / f'验收结果-{attempt}.json').write_text(json.dumps(summary, ensure_ascii=False, indent=2), encoding='utf-8')
+                print(json.dumps(summary, ensure_ascii=False), flush=True)
+            finally:
+                store.close()
+                store = None
     finally:
         session.close()
-        store.close()
+        if store:
+            store.close()
 
 
 if __name__ == '__main__':

@@ -1,6 +1,6 @@
 # 精选联盟达人补全工作台
 
-当前版本为 0.2.3。已实现中文桌面界面、Excel 分析、八项可见字段映射与采集、保守匹配、SQLite 断点恢复和独立结果导出。真实平台的分步搜索与 DOM 提取已经验证。Windows EXE 由私有 GitHub Actions 的原生 Windows x64 环境构建，并运行打包后程序自检；以包内自检报告和构建记录为准。Microsoft Excel COM 的 XLS 原样导出与真实批量端到端验收仍需人工完成。
+当前版本为 0.2.4。已实现中文桌面界面、Excel 分析、八项可见字段映射与采集、保守匹配、SQLite 断点恢复和独立结果导出。真实平台的分步搜索与 DOM 提取已经验证。Windows EXE 由私有 GitHub Actions 的原生 Windows x64 环境构建，并运行打包后程序自检；以包内自检报告和构建记录为准。Microsoft Excel COM 的 XLS 原样导出与真实批量端到端验收仍需人工完成。
 
 ## 已支持的业务映射
 
@@ -32,7 +32,7 @@ Sheet1 表头第3行，第4行为说明，第5行起为记录。I列为达人昵
 3. 成功后运行 `dist/CreatorFill/CreatorFill.exe`。整个 CreatorFill 目录必须一起保留。便携 ZIP 位于 `dist/CreatorFill-Windows-x64.zip`。
 4. 用户日常只需双击 EXE，不需要命令行；已部署源码环境也可双击 `scripts/start_windows.cmd`。
 
-源码 ZIP 不含 EXE。Windows 运行包为 `CreatorFill-Windows-x64-0.2.3.zip`；完整解压后双击 `CreatorFill/CreatorFill.exe`，无需安装 Python。保留同目录全部依赖文件。Windows 用户需已安装 Edge 或 Chrome；XLS 原样导出仍需要 Microsoft Excel。程序未购买代码签名证书。真实平台与 Excel COM 的人工验收项目见 `docs/Windows验收.md`。
+源码 ZIP 不含 EXE。Windows 运行包为 `CreatorFill-Windows-x64-0.2.4.zip`；完整解压后双击 `CreatorFill/CreatorFill.exe`，无需安装 Python。保留同目录全部依赖文件。Windows 用户需已安装 Edge 或 Chrome；XLS 原样导出仍需要 Microsoft Excel。程序未购买代码签名证书。真实平台与 Excel COM 的人工验收项目见 `docs/Windows验收.md`。
 
 ## 中文界面操作
 
@@ -76,7 +76,7 @@ python -m venv .venv
 
 Windows 开发用 `.venv-win/Scripts/python.exe` 对应上述 Python。Playwright 使用本机 Edge/Chrome，无须下载另一份 Chromium。`scripts/analyze.py 文件路径` 只读输出分析报告。`scripts/live_probe.py` 为开发时的可见页面检查工具，JSON 通过标准输入交互，不保存登录状态，不供日常用户使用。
 
-已完成33项核心/界面/本地详情DOM与加载状态测试及实际列表DOM离线提取回归。新增详情回归使用根据实测结构重建的本地页面，不作为真实后台整条自动采集已验收的声明。真实验证过程、范围和未完成项见 `docs/开发验证报告.md`。
+已完成35项核心/界面/本地详情DOM与加载状态测试及实际列表DOM离线提取回归。新增详情回归使用根据实测结构重建的本地页面，不作为真实后台整条自动采集已验收的声明。真实验证过程、范围和未完成项见 `docs/开发验证报告.md`。
 
 ## 0.2.1 构建与自检
 
@@ -91,3 +91,7 @@ Windows 开发用 `.venv-win/Scripts/python.exe` 对应上述 Python。Playwrigh
 ## 0.2.3 完整抖音号匹配
 
 按用户最新确认，完整抖音号唯一检索结果允许昵称及辅助信息不同；记录原昵称与页面昵称后进入详情。无结果推荐仍排除，多条结果不按排名选择；没有抖音号时继续使用严格昵称匹配。包含0.2.2全部超时与详情筛选修复。
+
+## 0.2.4 真实页面控件适配
+
+真实验收发现Auxo单选框/复选框的input宽高为0且不接收点击。改为点击可见label、读取input.checked核对状态；回归页面同步真实样式。登录后自动进入已核实的达人广场地址，保留人工登录/选店流程。包含0.2.3的完整抖音号匹配规则及0.2.2的超时与筛选修复。

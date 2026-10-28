@@ -63,6 +63,26 @@ class ReadinessTests(unittest.TestCase):
         finally:
             watch.close()
 
+    def test_enters_verified_square_after_shop_homepage_login(self):
+        self.page.goto('https://fxg.jinritemai.com/ffa/mshop/homepage/index')
+        fixture = (Path(__file__).parent / 'fixtures/unique.html').read_text(encoding='utf-8')
+        self.context.route('**/daren-square', lambda route: route.fulfill(body=fixture, content_type='text/html; charset=utf-8'))
+        adapter = BuyinAdapter(self.context)
+        square = adapter.page()
+        self.assertIn('/servicehall/daren-square', square.url)
+        self.assertIs(adapter.page(), square)
+        self.assertEqual(len(self.context.pages), 2)
+
+    def test_square_entry_keeps_login_window_for_manual_handling(self):
+        from creator_fill.browser import HumanRequired
+        self.page.goto('https://fxg.jinritemai.com/ffa/mshop/homepage/index')
+        self.context.route('**/daren-square', lambda route: route.fulfill(
+            body='<input placeholder="手机号码">', content_type='text/html; charset=utf-8'))
+        adapter = BuyinAdapter(self.context)
+        with self.assertRaises(HumanRequired):
+            adapter.page()
+        self.assertFalse(adapter.square_page.is_closed())
+
     def test_detail_filters_wait_for_delayed_metrics_despite_background_requests(self):
         from creator_fill.detail import DetailCollector
         from creator_fill.matching import Candidate

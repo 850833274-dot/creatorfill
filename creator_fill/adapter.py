@@ -54,7 +54,25 @@ class BuyinAdapter:
         for page in self.context.pages:
             if '/servicehall/daren-square' in page.url:
                 return page
-        raise HumanRequired('请在当前登录浏览器进入精选联盟 → 找达人 → 达人广场，再点击继续')
+        # A successful shop login can leave the browser on the shop homepage.
+        # Enter the already verified visible square route using this same session.
+        from playwright.sync_api import TimeoutError as PlaywrightTimeout
+        target = getattr(self, 'square_page', None)
+        if target is None or target.is_closed():
+            target = self.context.new_page()
+            self.square_page = target
+        self.emit('正在进入精选联盟达人广场；如出现登录或店铺选择，请在此窗口完成')
+        try:
+            target.goto(SQUARE, wait_until='domcontentloaded', timeout=45000)
+            self.guard(target)
+            search = target.get_by_placeholder(SEARCH, exact=True)
+            search.wait_for(state='visible', timeout=15000)
+            if '/servicehall/daren-square' not in target.url:
+                raise HumanRequired('达人广场尚未打开，请在程序浏览器完成登录和店铺选择后继续')
+            return target
+        except PlaywrightTimeout as error:
+            self.guard(target)
+            raise HumanRequired('进入达人广场未完成，请在新开的程序浏览器完成登录/选店，看到达人搜索框后继续') from error
 
     def guard(self, page):
         if page.get_by_placeholder('手机号码', exact=True).is_visible():
