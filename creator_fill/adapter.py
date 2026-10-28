@@ -7,6 +7,7 @@ import time
 from .browser import HumanRequired, StructureChanged
 from .matching import Candidate
 from .units import followers
+from .readiness import ContentWatch, wait_content
 
 SQUARE = 'https://buyin.jinritemai.com/dashboard/servicehall/daren-square'
 SEARCH = '搜达人昵称、抖音号、带货品牌、主推类目'
@@ -28,8 +29,10 @@ class BuyinAdapter:
               'lives_30d': '近30天直播场次（全部直播）',
               'commerce_videos_30d': '近30天带货视频数'}
 
-    def __init__(self, context):
+    def __init__(self, context, emit=lambda message: None):
         self.context = context
+        self.emit = emit
+        self.checkpoint = lambda: True
 
     def enrich(self, candidate, requested, checkpoint=lambda: True):
         from .detail import DetailCollector, DETAIL_FIELDS
@@ -44,6 +47,7 @@ class BuyinAdapter:
         if len(hits) != 1:
             raise StructureChanged('搜索结果已变化，无法核对待打开的达人')
         collector = DetailCollector(self, checkpoint)
+        self.emit('已核对达人身份，正在点击昵称打开详情：' + candidate.name)
         return collector.open_and_collect(page, hits[0].locator(NAME), candidate, set(requested))
 
     def page(self):
@@ -117,7 +121,25 @@ class BuyinAdapter:
         try:
             return self._search(record)
         except PlaywrightTimeout as error:
-            raise TimeoutError('页面加载或查询超时，请稍后重试') from error
+            detail = str(error).split('Call log:')[0].strip()
+            raise TimeoutError('搜索操作超时：' + detail) from error
+
+    def result_state(self, page):
+        # The inspected search button changes its accessible name to “loading 搜索”.
+        # Wait for the actual search control and result content, not page requests.
+        button = page.get_by_role('button', name='搜索', exact=True)
+        if button.count() != 1 or not button.is_visible():
+            return None
+        if button.is_disabled() or 'loading' in (button.get_attribute('class') or ''):
+            return None
+        for text in ('当前查询无结果，以下为相似达人推荐', '未找到相关达人，请调整筛选内容'):
+            if page.get_by_text(text, exact=True).is_visible():
+                return ('empty', text)
+        rows = page.locator(ROWS)
+        if not rows.count():
+            return None
+        return ('rows', tuple(rows.all_inner_texts()),
+                page.get_by_text('没有更多了', exact=True).is_visible())
 
     def _search(self, record):
         blocked = getattr(self, 'blocked_detail', None)
@@ -140,13 +162,20 @@ class BuyinAdapter:
         box = page.get_by_placeholder(SEARCH, exact=True)
         if box.count() != 1 or not box.is_visible():
             raise StructureChanged('达人搜索框结构变化')
-        box.fill(str(query))
-        page.get_by_role('button', name='搜索', exact=True).click(timeout=15000)
-        # Let the visible search begin before waiting for outstanding page requests.
-        # No response bodies, cookies or private endpoints are read.
-        page.wait_for_timeout(500)
-        page.wait_for_load_state('networkidle', timeout=30000)
+        self.emit('搜索达人：输入' + ('完整抖音号' if record.get('douyin_id') else '昵称'))
+        previous = self.result_state(page)
+        watch = ContentWatch(page, 'table')
+        try:
+            box.fill(str(query), timeout=15000)
+            page.get_by_role('button', name='搜索', exact=True).click(timeout=15000)
+            self.emit('搜索已提交，等待搜索结果更新')
+            wait_content(page, lambda: self.result_state(page), '等待搜索结果', self.guard,
+                         self.checkpoint, watch=watch, changed_from=previous, require_change=True)
+        finally:
+            watch.close()
         self.guard(page)
         if box.input_value().strip() != str(query).strip():
             raise StructureChanged('搜索条件与当前记录不一致')
-        return self.extract(page, record, lookup=bool(record.get('douyin_id')))
+        result = self.extract(page, record, lookup=bool(record.get('douyin_id')))
+        self.emit(f'搜索完成，已读取 {len(result)} 个候选达人')
+        return result

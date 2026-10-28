@@ -16,6 +16,7 @@ from .excel import ExcelFile
 from .fields import proposal
 from .store import Store
 from .adapter import BuyinAdapter
+from . import __version__
 
 
 def export_collected(excel, store, key):
@@ -106,7 +107,7 @@ class BatchWorker(QThread):
 class Window(QMainWindow):
     def __init__(self, data_dir=None):
         super().__init__()
-        self.setWindowTitle('精选联盟达人补全工作台')
+        self.setWindowTitle('精选联盟达人补全工作台 ' + __version__)
         self.resize(1160, 850)
         self.data = Path(data_dir or QStandardPaths.writableLocation(QStandardPaths.AppLocalDataLocation))
         self.data.mkdir(parents=True, exist_ok=True)
@@ -197,7 +198,7 @@ class Window(QMainWindow):
         self.logs.setMaximumBlockCount(1500)
         self.logs.setMaximumHeight(150)
         layout.addWidget(self.logs)
-        self.log(f'任务和会话目录：{self.data}')
+        self.log(f'程序版本：{__version__}；任务和会话目录：{self.data}')
         self.stats_label = QLabel('处理统计：尚无运行记录')
         layout.addWidget(self.stats_label)
         self.setup_widgets = [select, refresh, load, self.save_mapping, self.sheet, self.names,

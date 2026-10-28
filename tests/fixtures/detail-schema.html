@@ -22,6 +22,9 @@ function render(){
  document.querySelector('#metrics').innerHTML=Object.entries(fields).map(([k,v])=>`<div class="auxo-col auxo-col-12"><div class="flex"><span class="index-module__key-data-name___B9TZF">${k}</span><img alt=""></div><div class="index-module__key-data-value___geatP">${v}</div><div class="index-module__key-data-desc____ghku">不同的辅助值999</div></div>`).join('');
 }
 document.querySelectorAll('[name=mode],#commerce').forEach(e=>e.addEventListener('change',render));
+document.querySelectorAll('[name=period]').forEach(e=>e.addEventListener('change',()=>{
+ render(); const core=document.querySelector('.data-overview-core');core.innerHTML=core.innerHTML;
+}));
 document.querySelectorAll('[role=tab]').forEach(e=>e.addEventListener('click',()=>{document.querySelectorAll('[role=tab]').forEach(t=>t.setAttribute('aria-selected',String(t===e)));document.querySelector('#scene').hidden=e.textContent!=='场景分析';document.querySelector('#sell').hidden=e.textContent!=='带货分析';}));
 render();
 </script>

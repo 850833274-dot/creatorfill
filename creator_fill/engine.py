@@ -29,9 +29,13 @@ class Engine:
         self.key = job_key(excel.sha, config)
         store.job(self.key, config)
         self.emit = lambda message: (store.log(self.key, message), emit(message))
+        if hasattr(adapter, 'emit'):
+            adapter.emit = self.emit
         self.stop_event = threading.Event()
         self.resume_event = threading.Event()
         self.resume_event.set()
+        if hasattr(adapter, 'checkpoint'):
+            adapter.checkpoint = self.checkpoint
 
     def pause(self):
         self.resume_event.clear()
@@ -106,6 +110,7 @@ class Engine:
                     except (TimeoutError, ConnectionError):
                         if attempt + 1 >= min(3, max(1, cfg.get('retries', 2))):
                             raise
+                        self.emit(f'第 {number} 行第 {attempt + 1} 次查询未完成，准备重试')
                         if not self.checkpoint(cfg.get('interval', 5)):
                             return
                 if candidate:

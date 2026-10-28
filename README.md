@@ -1,6 +1,6 @@
 # 精选联盟达人补全工作台
 
-当前版本为 0.2.1。已实现中文桌面界面、Excel 分析、八项可见字段映射与采集、保守匹配、SQLite 断点恢复和独立结果导出。真实平台的分步搜索与 DOM 提取已经验证。Windows EXE 由私有 GitHub Actions 的原生 Windows x64 环境构建，并运行打包后程序自检；以包内自检报告和构建记录为准。Microsoft Excel COM 的 XLS 原样导出与真实批量端到端验收仍需人工完成。
+当前版本为 0.2.2。已实现中文桌面界面、Excel 分析、八项可见字段映射与采集、保守匹配、SQLite 断点恢复和独立结果导出。真实平台的分步搜索与 DOM 提取已经验证。Windows EXE 由私有 GitHub Actions 的原生 Windows x64 环境构建，并运行打包后程序自检；以包内自检报告和构建记录为准。Microsoft Excel COM 的 XLS 原样导出与真实批量端到端验收仍需人工完成。
 
 ## 已支持的业务映射
 
@@ -32,7 +32,7 @@ Sheet1 表头第3行，第4行为说明，第5行起为记录。I列为达人昵
 3. 成功后运行 `dist/CreatorFill/CreatorFill.exe`。整个 CreatorFill 目录必须一起保留。便携 ZIP 位于 `dist/CreatorFill-Windows-x64.zip`。
 4. 用户日常只需双击 EXE，不需要命令行；已部署源码环境也可双击 `scripts/start_windows.cmd`。
 
-源码 ZIP 不含 EXE。Windows 运行包为 `CreatorFill-Windows-x64-0.2.1.zip`；完整解压后双击 `CreatorFill/CreatorFill.exe`，无需安装 Python。保留同目录全部依赖文件。Windows 用户需已安装 Edge 或 Chrome；XLS 原样导出仍需要 Microsoft Excel。程序未购买代码签名证书。真实平台与 Excel COM 的人工验收项目见 `docs/Windows验收.md`。
+源码 ZIP 不含 EXE。Windows 运行包为 `CreatorFill-Windows-x64-0.2.2.zip`；完整解压后双击 `CreatorFill/CreatorFill.exe`，无需安装 Python。保留同目录全部依赖文件。Windows 用户需已安装 Edge 或 Chrome；XLS 原样导出仍需要 Microsoft Excel。程序未购买代码签名证书。真实平台与 Excel COM 的人工验收项目见 `docs/Windows验收.md`。
 
 ## 中文界面操作
 
@@ -76,10 +76,14 @@ python -m venv .venv
 
 Windows 开发用 `.venv-win/Scripts/python.exe` 对应上述 Python。Playwright 使用本机 Edge/Chrome，无须下载另一份 Chromium。`scripts/analyze.py 文件路径` 只读输出分析报告。`scripts/live_probe.py` 为开发时的可见页面检查工具，JSON 通过标准输入交互，不保存登录状态，不供日常用户使用。
 
-已完成28项核心/界面/本地详情DOM测试及实际列表DOM离线提取回归。新增详情回归使用根据实测结构重建的本地页面，不作为真实后台整条自动采集已验收的声明。真实验证过程、范围和未完成项见 `docs/开发验证报告.md`。
+已完成32项核心/界面/本地详情DOM与加载状态测试及实际列表DOM离线提取回归。新增详情回归使用根据实测结构重建的本地页面，不作为真实后台整条自动采集已验收的声明。真实验证过程、范围和未完成项见 `docs/开发验证报告.md`。
 
 ## 0.2.1 构建与自检
 
 新增原生 Windows 自动构建、固定构建依赖、x64 检查、打包后的 EXE 自检与校验值。自检实际启动 Qt 界面、处理中文路径、验证 SQLite、XLSX 副本导出/公式保护/原文件不变，启动随包 Playwright 驱动及本机浏览器，并检查 Windows COM 模块可导入。自检不等于已连接 Microsoft Excel，也不使用用户真实账户。修复 Windows 默认编码导致详情测试失败的问题。
 
 `main.py --self-test 报告.json` 或 `CreatorFill.exe --self-test 报告.json` 可手动生成自检报告。开发者可用 `scripts/acceptance_real.py` 对原始文件1至3行的新副本运行真实采集验收，需人工登录；该脚本不保存登录会话。
+
+## 0.2.2 查询与详情超时修复
+
+使用可见结果更新替代整页networkidle等待，支持后台持续请求的页面。直播/视频和带货开关逐步等待数据，阻止旧指标混入新筛选。新增搜索、点击详情、切换标签与采集指标的阶段日志，以及新窗口about:blank导航等待。窗口标题显示版本。详见 `docs/0.2.2采集修复.md`。

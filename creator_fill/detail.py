@@ -7,11 +7,13 @@ import time
 from urllib.parse import urlparse
 from .browser import HumanRequired, StructureChanged
 from .units import followers
+from .readiness import ContentWatch, wait_content
 
 DETAIL_FIELDS = {'play_median_30d', 'item_price', 'lives_30d', 'commerce_videos_30d'}
 SCENE = '[data-react-components*="/scene-analysis/index.tsx_"]'
 PROFILE_NAME = '.daren-profile-v2 > [class*="info-wrapper"] .auxo-dorami-info-card-title-content'
 MISSING = {'', '-', '--', '暂无', '暂无数据', '未授权', '无权限'}
+METRICS = '[class*="key-data-value"], .data-overview-core, [class*="key-data-name"]'
 
 
 def metric_value(raw, count=False, money=False):
@@ -37,13 +39,32 @@ class DetailCollector:
         if not self.checkpoint():
             raise InterruptedError('已安全停止')
 
-    def settle(self, page):
+    def content_state(self, page):
+        if any(item.is_visible() for item in page.get_by_role('img', name='loading', exact=True).all()):
+            return None
+        name = page.locator(PROFILE_NAME)
+        if name.count() != 1 or not name.is_visible():
+            return None
+        # Capture only visible business data. Analytics requests and unrelated
+        # page widgets are intentionally excluded from the readiness condition.
+        roots = page.locator(SCENE + ', .sell-analysis .data-overview-core')
+        values = []
+        for root in roots.all():
+            if not root.is_visible():
+                continue
+            cards = root.locator('[class*="key-data-name"], [class*="key-data-value"], '
+                                 '.data-overview-dashboard-items-item__label, '
+                                 '.data-overview-dashboard-items-item__value')
+            values.append(tuple(cards.all_inner_texts()) if cards.count() else
+                          ('暂无数据' if root.get_by_text('暂无数据', exact=True).count() else ''))
+        values = tuple(values)
+        return name.inner_text().strip(), values
+
+    def settle(self, page, stage='等待详情页面', read=None, watch=None, previous=None,
+               require_change=False):
         self.check()
-        # A filter updates its checkmark before replacing its data. Wait for visible
-        # loading and outstanding page activity before considering any values.
-        page.wait_for_timeout(500)
-        page.wait_for_load_state('networkidle', timeout=30000)
-        self.adapter.guard(page)
+        wait_content(page, read or (lambda: self.content_state(page)), stage,
+                     self.adapter.guard, self.checkpoint, watch, previous, require_change)
         self.check()
 
     def period(self, page):
@@ -61,23 +82,44 @@ class DetailCollector:
         tab = page.get_by_role('tab', name=name, exact=True)
         if tab.count() != 1:
             raise StructureChanged('详情页入口变化：' + name)
-        tab.click(timeout=15000)
+        self.adapter.emit('详情：切换' + name + '，设置近30天')
+        if tab.get_attribute('aria-selected') != 'true':
+            self.action(page, lambda: tab.click(timeout=15000), '等待' + name + '页面数据')
         radio = page.get_by_role('radio', name='近30天', exact=True)
-        radio.check(timeout=15000)
-        self.settle(page)
+        radio.wait_for(state='visible', timeout=15000)
+        if not radio.is_checked():
+            self.action(page, lambda: radio.check(timeout=15000), '等待近30天指标刷新')
+        else:
+            self.settle(page, '等待' + name + '近30天数据')
         if tab.get_attribute('aria-selected') != 'true':
             raise StructureChanged('详情标签未成功切换：' + name)
         self.period(page)
 
+    def action(self, page, operation, stage):
+        previous = self.content_state(page)
+        watch = ContentWatch(page, METRICS)
+        try:
+            operation()
+            self.settle(page, stage, watch=watch, previous=previous, require_change=True)
+        finally:
+            watch.close()
+
     def scene(self, page, mode, commerce):
         self.check()
         mode_control = page.get_by_role('radio', name=mode, exact=True)
-        mode_control.check(timeout=15000)
+        self.adapter.emit('详情：' + mode + '，' + ('只看带货' if commerce else '包含全部') + '，等待指标更新')
+        # Each control can trigger a separate request. Finish the scene change
+        # before changing commerce, otherwise the first response can masquerade
+        # as the final filter's data.
+        if not mode_control.is_checked():
+            self.action(page, lambda: mode_control.check(timeout=15000), '等待' + mode + '场景数据')
         box = page.get_by_role('checkbox', name=re.compile(r'^只看带货' + mode + r'\s*$'))
         if box.count() != 1:
             raise StructureChanged('场景分析筛选框结构变化')
-        box.set_checked(commerce, timeout=15000)
-        self.settle(page)
+        if box.is_checked() != commerce:
+            self.action(page, lambda: box.set_checked(commerce, timeout=15000), '等待只看带货筛选数据')
+        else:
+            self.settle(page, '等待' + mode + '指标')
         if not mode_control.is_checked() or box.is_checked() != commerce:
             raise StructureChanged('场景筛选未生效，未读取指标')
         self.period(page)
@@ -124,6 +166,7 @@ class DetailCollector:
                 'period': '近30天', 'date_range': self.period(page), 'detail_tab': mode,
                 'commerce_only': commerce, 'note': note,
                 'business_mapping': '用户2026-10-28确认详情页位置及筛选口径'}
+            self.adapter.emit('详情指标：' + self.adapter.fields[field] + ' = ' + (raw or '页面缺失'))
 
         if 'item_price' in requested:
             self.tab(page, '带货分析')
@@ -169,6 +212,9 @@ class DetailCollector:
                 square.wait_for_timeout(100)
             if detail is None:
                 raise StructureChanged('点击达人后未出现详情页')
+            # Popups can first appear as about:blank before their navigation starts.
+            detail.wait_for_url('https://buyin.jinritemai.com/dashboard/servicehall/daren-profile**',
+                                wait_until='domcontentloaded', timeout=20000)
             parsed = urlparse(detail.url)
             if parsed.scheme != 'https' or parsed.netloc != 'buyin.jinritemai.com' or parsed.path != '/dashboard/servicehall/daren-profile':
                 raise StructureChanged('达人详情页地址不符合已验证路径')
@@ -185,7 +231,8 @@ class DetailCollector:
             self.adapter.blocked_square = square
             raise
         except PlaywrightTimeout as error:
-            raise TimeoutError('达人详情加载超时，当前记录未完成') from error
+            operation = str(error).split('Call log:')[0].strip()
+            raise TimeoutError('达人详情操作超时：' + operation) from error
         finally:
             # Keep a blocked page visible for the user to handle login/verification.
             if detail and not keep_open:
