@@ -1,0 +1,17 @@
+{
+  "version": "0.2.1",
+  "system": "Windows",
+  "machine": "AMD64",
+  "checks": {
+    "gui_and_chinese_path": true,
+    "sqlite_xlsx_export_formula_and_source_protection": true,
+    "metric_units": true,
+    "bundled_playwright_driver_and_local_browser": true,
+    "win32com_imports": true
+  },
+  "ok": true,
+  "limitations": [
+    "Real platform login and collection require manual acceptance.",
+    "Excel COM XLS export requires installed Microsoft Excel."
+  ]
+}

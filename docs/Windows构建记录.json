@@ -1,0 +1,26 @@
+{
+  "run_url": "https://github.com/850833274-dot/creatorfill/actions/runs/40645219952",
+  "commit": "0fbea1314e63b1e1a8d305b1e29c2bdb47338830",
+  "tests": 28,
+  "tests_result": "OK",
+  "selftest": {
+    "version": "0.2.1",
+    "system": "Windows",
+    "machine": "AMD64",
+    "checks": {
+      "gui_and_chinese_path": true,
+      "sqlite_xlsx_export_formula_and_source_protection": true,
+      "metric_units": true,
+      "bundled_playwright_driver_and_local_browser": true,
+      "win32com_imports": true
+    },
+    "ok": true,
+    "limitations": [
+      "Real platform login and collection require manual acceptance.",
+      "Excel COM XLS export requires installed Microsoft Excel."
+    ]
+  },
+  "exe_sha256": "a76b4fc6b2cde42bb998e5e26466493f1a5013e0c765b9f9bbc796504e0c9d3a",
+  "zip_sha256": "e6e486ad1423450677697288b5d14df3d31c79d1cf39ac25c53655ad6488d93e",
+  "note": "最终ZIP仅更新说明文档和标准化目录分隔符，EXE保持Windows原构建字节。"
+}

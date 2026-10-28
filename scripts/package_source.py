@@ -24,5 +24,5 @@ if __name__ == '__main__':
         assert bundle.testzip() is None
         assert not any('/data/' in n or '/inputs/' in n or n.endswith(('.sqlite', '.log')) for n in bundle.namelist())
     digest = hashlib.sha256(output.read_bytes()).hexdigest()
-    (destination / 'SHA256SUMS.txt').write_text(digest + '  ' + output.name + '\n', encoding='ascii')
+    (destination / f'SHA256SUMS-{__version__}.txt').write_text(digest + '  ' + output.name + '\n', encoding='ascii')
     print(f'{output.name}: {output.stat().st_size} bytes; SHA-256 {digest}')
