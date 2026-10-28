@@ -1,0 +1,27 @@
+<!doctype html><meta charset="utf-8">
+<!-- Reconstructed local regression fixture from inspected live DOM classes,
+     labels and sample values. This is not a captured complete backend page. -->
+<div class="daren-profile-v2"><div class="index-module__info-wrapper___sample"><span class="auxo-dorami-info-card-title-content">测试达人</span></div></div>
+<div role="tablist"><button role="tab" aria-selected="true">概览</button><button role="tab" aria-selected="false">场景分析</button><button role="tab" aria-selected="false">带货分析</button></div>
+<label><input type="radio" name="period" checked>近7天</label><label><input type="radio" name="period">近30天</label>
+<p>数据统计时间： 2026/09/28 至 2026/10/28</p>
+<div data-react-components="../../global/pages/servicehall/daren-profile/components/liveboard-v2/modules/scene-analysis/index.tsx_SceneAnalysis" id="scene" hidden>
+<div class="content-box"><div>重点指标</div>
+<label><input type="radio" name="mode" value="直播" checked>直播</label><label><input type="radio" name="mode" value="视频">视频</label>
+<label><input id="commerce" type="checkbox" checked><span id="commerce-label">只看带货直播</span></label>
+<div id="metrics"></div></div></div>
+<div class="sell-analysis" id="sell" hidden><div class="data-overview-core">
+<div class="data-overview-dashboard-items-item"><div class="data-overview-dashboard-items-item__label">平均件单价<img alt=""></div><div class="data-overview-dashboard-items-item__value">¥18.8</div></div>
+</div><div class="data-overview-dashboard-items-item"><div class="data-overview-dashboard-items-item__label">直播平均件单价</div><div class="data-overview-dashboard-items-item__value">¥999</div></div>
+<div class="data-overview-dashboard-items-item"><div class="data-overview-dashboard-items-item__label">视频平均件单价</div><div class="data-overview-dashboard-items-item__value">¥777</div></div></div>
+<script>
+function render(){
+ const mode=document.querySelector('[name=mode]:checked').value;
+ document.querySelector('#commerce-label').textContent='只看带货'+mode;
+ const fields=mode==='直播'?{'直播场次':47,'直播观看人数':'4,584'}:{'视频数量':document.querySelector('#commerce').checked||window.emptyVideos?0:3,'播放量':document.querySelector('#commerce').checked||window.emptyVideos?0:'4.63万'};
+ document.querySelector('#metrics').innerHTML=Object.entries(fields).map(([k,v])=>`<div class="auxo-col auxo-col-12"><div class="flex"><span class="index-module__key-data-name___B9TZF">${k}</span><img alt=""></div><div class="index-module__key-data-value___geatP">${v}</div><div class="index-module__key-data-desc____ghku">不同的辅助值999</div></div>`).join('');
+}
+document.querySelectorAll('[name=mode],#commerce').forEach(e=>e.addEventListener('change',render));
+document.querySelectorAll('[role=tab]').forEach(e=>e.addEventListener('click',()=>{document.querySelectorAll('[role=tab]').forEach(t=>t.setAttribute('aria-selected',String(t===e)));document.querySelector('#scene').hidden=e.textContent!=='场景分析';document.querySelector('#sell').hidden=e.textContent!=='带货分析';}));
+render();
+</script>

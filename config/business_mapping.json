@@ -1,0 +1,37 @@
+{
+  "source_sha256": "9ba268b28fe6637a2fcc27233acd914a971cd42e8d16cbd598e739e81542f0f3",
+  "sheet": "Sheet1",
+  "header": 3,
+  "start": 5,
+  "name_column": 9,
+  "creator_id": null,
+  "douyin_id": 10,
+  "interval": 8,
+  "retries": 2,
+  "auxiliary": {
+    "region": 18
+  },
+  "mapping": {
+    "11": "followers_wan",
+    "18": "region",
+    "21": "followers",
+    "27": "settlement_30d",
+    "23": "play_median_30d",
+    "25": "item_price",
+    "28": "lives_30d",
+    "29": "commerce_videos_30d"
+  },
+  "business_confirmation": {
+    "粉丝数": "用户于2026-10-28明确确认：粉丝数就是粉丝指数",
+    "月销售额": "用户于2026-10-28明确确认：月销售额就是结算总额",
+    "K列单位": "原表第4行说明为W单位，按万换算",
+    "U列单位": "原表已有值为总数，仍须完成采集与回填验证",
+    "W列播放量中位数": "用户2026-10-28：详情→场景分析→近30天→视频→取消只看带货视频，读取重点指标播放量",
+    "Y列平均件单价": "用户2026-10-28：详情→带货分析→近30天→核心数据平均件单价",
+    "AB列直播场次": "用户2026-10-28：详情→场景分析→近30天→直播→取消只看带货直播，读取直播场次",
+    "AC列带货视频数": "用户2026-10-28：详情→场景分析→近30天→视频→勾选只看带货视频，读取视频数量"
+  },
+  "site_adapter_verified": true,
+  "windows_batch_acceptance_verified": false,
+  "adapter_revision": "detail-2026-10-28"
+}
