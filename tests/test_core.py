@@ -245,6 +245,22 @@ class CoreTests(unittest.TestCase):
         self.assertEqual(self.store.status(engine.key, 3), '待人工确认')
         self.assertEqual(self.store.changes(engine.key), [])
 
+    def test_renamed_lookup_explains_why_detail_was_not_opened(self):
+        class Adapter:
+            verified = True
+            fields = {'region': '地域'}
+            def search(self, record):
+                return [Candidate('新昵称', evidence={'search_id': record['douyin_id']})]
+            def enrich(self, *args):
+                raise AssertionError('昵称不一致不得进入详情')
+        engine = self.engine(Adapter())
+        engine.run()
+        self.assertEqual(self.store.status(engine.key, 3), '待人工确认')
+        detail = self.store.db.execute('SELECT detail FROM records WHERE job=? AND row=3', (engine.key,)).fetchone()[0]
+        self.assertIn('新昵称', detail)
+        self.assertIn('未打开详情', detail)
+        self.assertEqual(self.store.changes(engine.key), [])
+
 
 if __name__ == '__main__':
     unittest.main()

@@ -76,7 +76,7 @@ python -m venv .venv
 
 Windows 开发用 `.venv-win/Scripts/python.exe` 对应上述 Python。Playwright 使用本机 Edge/Chrome，无须下载另一份 Chromium。`scripts/analyze.py 文件路径` 只读输出分析报告。`scripts/live_probe.py` 为开发时的可见页面检查工具，JSON 通过标准输入交互，不保存登录状态，不供日常用户使用。
 
-已完成32项核心/界面/本地详情DOM与加载状态测试及实际列表DOM离线提取回归。新增详情回归使用根据实测结构重建的本地页面，不作为真实后台整条自动采集已验收的声明。真实验证过程、范围和未完成项见 `docs/开发验证报告.md`。
+已完成33项核心/界面/本地详情DOM与加载状态测试及实际列表DOM离线提取回归。新增详情回归使用根据实测结构重建的本地页面，不作为真实后台整条自动采集已验收的声明。真实验证过程、范围和未完成项见 `docs/开发验证报告.md`。
 
 ## 0.2.1 构建与自检
 

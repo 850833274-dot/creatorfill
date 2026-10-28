@@ -133,8 +133,14 @@ class Engine:
                             {col: values[col] if col in values else None}, source, metadata,
                             '已采集' if col in values else '页面缺失')
                     status = '完成' if len(values) == len(targets) else '数据缺失'
-                self.store.mark(self.key, number, status)
-                self.emit(f'第 {number} 行：{status}')
+                detail = ''
+                if not candidate and candidates:
+                    if len(candidates) == 1 and candidates[0].name.strip() != str(record.get('name', '')).strip():
+                        detail = f'表格昵称“{record.get("name", "")}”与页面昵称“{candidates[0].name}”不一致，未打开详情，请人工核对身份'
+                    else:
+                        detail = '检索结果无法通过唯一身份和辅助字段核验，未打开详情'
+                self.store.mark(self.key, number, status, detail)
+                self.emit(f'第 {number} 行：{status}' + ('；' + detail if detail else ''))
             except ReviewRequired as error:
                 self.store.mark(self.key, number, '待人工确认', str(error))
                 self.emit(f'第 {number} 行待确认：{error}')
