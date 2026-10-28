@@ -43,7 +43,7 @@ class DetailDOMTests(unittest.TestCase):
 
     def setUp(self):
         self.context = self.browser.new_context()
-        html = (Path(__file__).parent / 'fixtures/detail-schema.html').read_text()
+        html = (Path(__file__).parent / 'fixtures/detail-schema.html').read_text(encoding='utf-8')
         self.context.route('**/*', lambda route: route.fulfill(body=html, content_type='text/html'))
         self.page = self.context.new_page()
         self.page.goto('https://buyin.jinritemai.com/dashboard/servicehall/daren-profile?uid=local-fixture')

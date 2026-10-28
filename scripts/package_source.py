@@ -12,10 +12,12 @@ if __name__ == '__main__':
     destination = ROOT / 'release'
     destination.mkdir(exist_ok=True)
     output = destination / f'CreatorFill-source-{__version__}.zip'
-    files = [ROOT / name for name in ('main.py', 'README.md', 'requirements.txt', 'requirements-tested.txt', '.gitignore')]
+    files = [ROOT / name for name in ('main.py', 'README.md', 'requirements.txt', 'requirements-windows.txt', 'requirements-tested.txt', '.gitignore')]
+    if (ROOT / '.github').exists():
+        files.extend(p for p in (ROOT / '.github').rglob('*') if p.is_file())
     for name in ('creator_fill', 'config', 'scripts', 'tests', 'docs', 'reports'):
         files.extend(p for p in (ROOT / name).rglob('*') if p.is_file() and '__pycache__' not in p.parts and p.suffix != '.pyc')
-    with zipfile.ZipFile(output, 'w', zipfile.ZIP_DEFLATED) as bundle:
+    with zipfile.ZipFile(output, 'x', zipfile.ZIP_DEFLATED) as bundle:
         for path in sorted(set(files)):
             bundle.write(path, f'CreatorFill-source-{__version__}/' + str(path.relative_to(ROOT)))
     with zipfile.ZipFile(output) as bundle:
